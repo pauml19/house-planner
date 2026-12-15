@@ -83,6 +83,8 @@ const ITEMS = {
     ['Rolling pin', '🥖', 'capricho', 'drawer'],
     ['Pastry brush', '🖌️', 'capricho', 'crock'],
     ['Kitchen tweezers', '🥢', 'capricho', 'crock'],
+    ['Cutlery set', '🍴', 'must', 'drawer-cutlery'],
+    ['Serving spoons', '🥄', 'nice', 'drawer-cutlery'],
   ],
   appliances: [
     ['Kettle', '🫖', 'must', 'counter'],
@@ -114,6 +116,9 @@ const ITEMS = {
     ['Apron', '🧑‍🍳', 'capricho', 'wall-shelf'],
   ],
 };
+
+// Added after the first version; existing databases get them once (see addNewStarterItems).
+export const SEED_V2 = ['cutlery-set', 'serving-spoons'];
 
 export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -67,7 +67,7 @@ export async function ensureSeeded() {
   const batch = F.writeBatch(db);
   for (const c of SEED_CATEGORIES) batch.set(F.doc(db, 'categories', c.id), clean(c));
   for (const n of seedNeeds()) batch.set(F.doc(db, 'needs', n.id), { ...clean(n), createdAt: F.serverTimestamp() });
-  batch.set(metaRef, { seeded: true, setupDone: false, version: 1, createdAt: F.serverTimestamp() });
+  batch.set(metaRef, { seeded: true, setupDone: false, version: 1, seedVersion: 2, createdAt: F.serverTimestamp() });
   await batch.commit();
 }
 
@@ -125,7 +125,7 @@ const memListeners = new Set();
 function memSeed() {
   for (const c of SEED_CATEGORIES) mem.categories.set(c.id, { ...c });
   for (const n of seedNeeds()) mem.needs.set(n.id, { ...n });
-  mem.meta.set('app', { id: 'app', seeded: true, setupDone: false });
+  mem.meta.set('app', { id: 'app', seeded: true, setupDone: false, seedVersion: 2 });
 }
 function memSnapshot() {
   return {

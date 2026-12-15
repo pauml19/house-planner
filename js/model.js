@@ -20,18 +20,6 @@ export const LEVELS = [
   { id: 'premium', label: 'Premium', long: 'Premium: someday upgrade' },
 ];
 
-// Places in the (phase 2) kitchen scene.
-export const SPOTS = [
-  { id: 'knife-strip', label: 'Knife strip' },
-  { id: 'stovetop', label: 'Stovetop' },
-  { id: 'wall-shelf', label: 'Wall shelf' },
-  { id: 'counter', label: 'Counter' },
-  { id: 'crock', label: 'Utensil crock' },
-  { id: 'drawer', label: 'Drawer' },
-  { id: 'fridge', label: 'Fridge' },
-  { id: 'cabinet', label: 'Under the counter' },
-];
-
 export const label = (list, id) => (list.find(x => x.id === id) || {}).label || id || '';
 
 // The cheapest Pick product that has a price.

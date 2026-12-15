@@ -13,8 +13,10 @@ Room → Category → Need → Options
 - **Need** (generic thing, e.g. "Blender"):
   - status: `have` | `want` | `undecided` | `skip`
   - priority: `must` | `nice` | `capricho`
-  - spot in the kitchen scene: knife strip, stovetop, wall shelf, counter, utensil crock,
-    drawer, fridge, under-counter (default for custom items: drawer)
+  - spot in the kitchen scene (`js/places.js`): knife strip, utensil crock, stovetop, counter, open shelf,
+    hanging rail, cutlery / utensils / gadgets drawer, pots & pans / baking / appliances cabinet, fridge
+    (default for custom items: gadgets drawer). Spots chosen by hand are saved with `spotV: 2`; older
+    seeded spots are mapped to the new places automatically.
   - optional note ("old IKEA one, replace someday")
   - works with no product attached
 - **Option** (specific product, any number per need):
@@ -29,9 +31,17 @@ Room → Category → Need → Options
 - **List**: filter by category, status, priority.
 - **Budget**: Pick totals for Want items by Must / Nice / Capricho; Premium totalled
   separately as "someday"; "spent so far" from prices paid.
-- **Kitchen scene** (built 2026-12-15): one long wall that scrolls sideways, flat shapes drawn in CSS.
-  Have = full colour, Want = grey silhouette, Undecided/Skip not shown. Drawer, cabinets and fridge
-  open on tap. Tapping an item opens it; its back link returns to the kitchen.
+- **Kitchen scene** (redrawn 2026-12-15, trial corner): a cosy front view drawn in SVG to scale
+  (1 unit = 1 cm; `js/art.js` holds the drawings, `js/kitchen.js` the room). Fridge left, open shelf
+  with hanging rail, crock, stove + oven + hood, knife strip under the window, drawers and cabinets.
+  Have = full colour, Want = grey silhouette, Undecided/Skip not shown. If a product with a photo is
+  picked (or marked as the one you got), the photo replaces the drawing, white background blended away.
+  Each spot has a fixed number of slots; what doesn't fit goes into the nearest drawer/cabinet.
+  Drawers open with a camera zoom into a view from above. Tapping an item opens it; its back link
+  returns to the kitchen. Fits the PC screen; on phones it scrolls sideways.
+  Built so far: shelf, rail, crock, stove, knife strip, counters, utensils drawer. Next, after the
+  style is approved: other drawers, cabinets (doors open, front view), fridge, sink + window wall,
+  table + chairs + rug.
 - **Layout**: phone = one column with tabs; PC = list on the left, scene/details on the right.
 - **Settings**: Export to JSON button; categories editor.
 

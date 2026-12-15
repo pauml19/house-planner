@@ -1,9 +1,11 @@
 import * as store from './store.js';
-import { ROOM, STATUSES, PRIORITIES, LEVELS, SPOTS, label, cheapestPick, budget } from './model.js';
+import { ROOM, STATUSES, PRIORITIES, LEVELS, label, cheapestPick, budget } from './model.js';
+import { PLACES, placeOf } from './places.js';
+import { seedNeeds, SEED_V2 } from './seed.js';
 import {
   esc, newId, parsePrice, money, today, shortDate, hostname, extractUrl, fetchLinkInfo, makeBookmarklet,
 } from './util.js';
-import { kitchenHTML } from './kitchen.js';
+import { kitchenHTML, cameraTo, DRAWERS } from './kitchen.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const wide = window.matchMedia('(min-width: 900px)');
@@ -23,7 +25,9 @@ const state = {
   focusName: null,       // newly created item: focus its name field
   checkedSetup: false,
   listY: 0,
-  openSpot: null,        // kitchen: which drawer/cabinet/fridge is open
+  openDrawer: null,      // kitchen: which drawer is open (seen from above)
+  cam: null,             // kitchen: camera transform while zoomed into a drawer
+  animating: false,
   backTo: null,          // where an item's "back" link goes (the list or the kitchen)
 };
 let unsubscribe = null;
@@ -112,6 +116,7 @@ function onData(d) {
   state.needs = d.needs;
   state.meta = d.meta || {};
   state.ready = true;
+  addNewStarterItems();
   if (!state.checkedSetup) {
     state.checkedSetup = true;
     if (!state.meta.setupDone && state.route.view === 'list' && !state.route.id && !state.pendingAdd) {
@@ -121,6 +126,66 @@ function onData(d) {
   }
   render();
   maybeOpenPending();
+}
+
+// Kitchen camera: zoom into a drawer, then show it from above.
+function openDrawer(el) {
+  if (state.animating) return;
+  const id = el.dataset.drawer;
+  const d = DRAWERS[id];
+  if (!d) return;
+  if (!d.ready) { toast(`The ${d.label.toLowerCase()} opens in the next step, once you like the style.`); return; }
+  const wrap = $('.scene-wrap');
+  const cam = wrap && $('.cam', wrap);
+  if (!cam) return;
+  const t = cameraTo(wrap, el);
+  state.animating = true;
+  el.classList.add('pulling');
+  cam.style.transition = 'transform .6s cubic-bezier(.35,.7,.2,1)';
+  cam.getBoundingClientRect();      // commit the start state so the change animates
+  cam.style.transform = t;
+  setTimeout(() => {
+    state.animating = false;
+    state.cam = t;
+    state.openDrawer = id;
+    render();
+    pinDrawerView();
+  }, 620);
+}
+
+// The drawer overlay covers what's visible, even if the kitchen was scrolled sideways.
+function pinDrawerView() {
+  const wrap = $('.scene-wrap'), v = wrap && $('.drawer-view', wrap);
+  if (!v) return;
+  const { scrollLeft: x, scrollTop: y } = wrap;
+  v.style.inset = `${y}px ${-x}px ${-y}px ${x}px`;
+}
+
+function closeDrawer() {
+  if (state.animating || !state.openDrawer) return;
+  state.openDrawer = null;
+  render();                         // scene comes back still zoomed in
+  const cam = $('.cam');
+  if (!cam) { state.cam = null; return; }
+  state.animating = true;
+  cam.getBoundingClientRect();
+  cam.style.transition = 'transform .55s cubic-bezier(.35,.7,.2,1)';
+  cam.style.transform = 'none';
+  state.cam = null;                 // a re-render meanwhile draws the kitchen unzoomed
+  setTimeout(() => { state.animating = false; cam.style.transition = ''; }, 580);
+}
+
+// Items added to the starter list after it was first loaded (round 6: cutlery drawer).
+function addNewStarterItems() {
+  if ((state.meta.seedVersion || 1) >= 2 || state.addedStarters) return;
+  state.addedStarters = true;
+  const existing = new Set(state.needs.map(n => n.id));
+  for (const n of seedNeeds()) {
+    if (!SEED_V2.includes(n.id) || existing.has(n.id)) continue;
+    const { id, ...rest } = n;
+    store.saveNeed(id, rest);
+  }
+  store.saveMeta({ seedVersion: 2 });
 }
 
 function maybeOpenPending() {
@@ -207,6 +272,8 @@ function render() {
     const k = $('[data-scroll="kitchen"]', main);
     if (k) k.scrollLeft = state.kitchenX || 0;
   }
+  if (view === 'kitchen' && state.openDrawer) pinDrawerView();
+  if (view !== 'kitchen') { state.openDrawer = null; state.cam = null; }
   if (sameView && id === lastId) window.scrollTo(0, y);
   else if (view === 'list' && !id && !wide.matches) window.scrollTo(0, state.listY);
   else window.scrollTo(0, 0);
@@ -234,7 +301,7 @@ function viewHTML() {
   if (state.denied) return deniedHTML();
   if (!state.ready) return '<p class="loading">Loading your kitchen…</p>';
   switch (state.route.view) {
-    case 'kitchen': return kitchenHTML(state.needs, state.openSpot);
+    case 'kitchen': return kitchenHTML(state.needs, { openDrawer: state.openDrawer, cam: state.cam });
     case 'setup': return setupHTML();
     case 'sort': return sortHTML();
     case 'budget': return budgetHTML();
@@ -353,7 +420,8 @@ function detailHTML(id) {
   const seg = (field, list, cur) => `<div class="seg">${list.map(x =>
     `<button class="${cur === x.id ? 'on' : ''} ${field === 'status' ? 'st-' + x.id : 'p-' + x.id}" data-action="set-field" data-field="${field}" data-v="${x.id}">${x.icon ? x.icon + ' ' : ''}${x.label}</button>`).join('')}</div>`;
   const catOptions = roomCats().map(c => `<option value="${esc(c.id)}" ${n.categoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-  const spotOptions = SPOTS.map(s => `<option value="${s.id}" ${n.spot === s.id ? 'selected' : ''}>${s.label}</option>`).join('');
+  const place = placeOf(n);
+  const spotOptions = PLACES.map(s => `<option value="${s.id}" ${place === s.id ? 'selected' : ''}>${s.label}</option>`).join('');
   const options = n.options || [];
   return `<div class="detail">
     <div class="detail-top">
@@ -678,7 +746,7 @@ function createNeed(fields) {
   const cats = roomCats();
   return store.createNeed({
     room: ROOM, categoryId: cats[0] ? cats[0].id : '', name: 'New item', icon: '📦',
-    status: 'want', priority: 'nice', spot: 'drawer', note: '', options: [], order: Date.now(),
+    status: 'want', priority: 'nice', spot: 'drawer-gadgets', spotV: 2, note: '', options: [], order: Date.now(),
     ...fields,
   });
 }
@@ -713,7 +781,11 @@ function bindEvents() {
     e.preventDefault();
   }, { passive: false });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && state.openSpot && state.route.view === 'kitchen') { state.openSpot = null; render(); }
+    if (e.key === 'Escape' && state.openDrawer && state.route.view === 'kitchen') closeDrawer();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.drawer-front, .cab-front')) {
+      e.preventDefault();
+      e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
   });
 
   const dlg = $('#productDialog');
@@ -736,7 +808,7 @@ function onChange(e) {
     if (field === 'name') { v = v.trim(); if (!v) { t.value = n.name; return; } }
     if (field === 'icon') v = v.trim() || '📦';
     if (field === 'note') v = v.trim();
-    store.saveNeed(n.id, { [field]: v });
+    store.saveNeed(n.id, field === 'spot' ? { spot: v, spotV: 2 } : { [field]: v });
     return;
   }
   if (t.matches('[data-filter]')) {
@@ -848,14 +920,16 @@ function onClick(e) {
       if (n) store.saveNeed(n.id, { priority: el.dataset.v });
       break;
 
-    case 'open-spot':
-      state.openSpot = state.openSpot === el.dataset.spot ? null : el.dataset.spot;
-      render();
+    case 'open-drawer':
+      openDrawer(el);
       break;
 
-    case 'close-spot':
-      state.openSpot = null;
-      render();
+    case 'close-drawer':
+      closeDrawer();
+      break;
+
+    case 'open-cabinet':
+      toast('Cabinets open in the next step, once you like the style.');
       break;
 
     case 'sort-again':
