@@ -31,13 +31,17 @@ Room → Category → Need → Options
 - **List**: filter by category, status, priority.
 - **Budget**: Pick totals for Want items by Must / Nice / Capricho; Premium totalled
   separately as "someday"; "spent so far" from prices paid.
-- **Kitchen scene** (redrawn 2026-12-15, trial corner): a cosy front view drawn in SVG to scale
-  (1 unit = 1 cm; `js/art.js` holds the drawings, `js/kitchen.js` the room). Fridge left, open shelf
-  with hanging rail, crock, stove + oven + hood, knife strip under the window, drawers and cabinets.
+- **Kitchen scene** (redrawn 2026-12-15): a cosy front view drawn in SVG to scale
+  (1 unit = 1 cm; `js/art.js` holds the drawings, `js/kitchen.js` the room). Left to right: fridge,
+  appliance larder, prep counter with open shelf + hanging rail + crock, stove + oven + hood, knife
+  strip, sink under the window, dishwasher with glass wall cabinets, table corner with chairs and rug.
   Have = full colour, Want = grey silhouette, Undecided/Skip not shown. If a product with a photo is
   picked (or marked as the one you got), the photo replaces the drawing, white background blended away.
   Each spot has a fixed number of slots; what doesn't fit goes into the nearest drawer/cabinet.
-  Drawers open with a camera zoom into a view from above. Tapping an item opens a pop-up over the
+  Every drawer, cabinet and the fridge opens with a camera zoom: drawers are seen from above (long
+  tools head-to-toe, short ones stacked), cabinets/larder/fridge from the front with doors open
+  (rows on shelves with a back row, flat things stacked; spare space filled with muted pantry/fridge
+  food as decoration). What doesn't fit is listed under the view. Zoom buttons (1×, 1.6×, 2.5×). Tapping an item opens a pop-up over the
   kitchen (`#/kitchen/<id>`; bottom sheet on phones) with its picture and the full editor: status,
   priority, spot, note, products. Close with ✕, Esc or a tap outside; you stay where you were. Fits the PC screen; on phones it scrolls sideways.
   Built so far: shelf, rail, crock, stove, knife strip, counters, utensils drawer. Next, after the

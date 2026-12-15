@@ -5,7 +5,7 @@ import { seedNeeds, SEED_V2 } from './seed.js';
 import {
   esc, newId, parsePrice, money, today, shortDate, hostname, extractUrl, fetchLinkInfo, makeBookmarklet,
 } from './util.js';
-import { kitchenHTML, cameraTo, DRAWERS, previewHTML } from './kitchen.js';
+import { kitchenHTML, cameraTo, CONTAINERS, previewHTML, VIEW } from './kitchen.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const wide = window.matchMedia('(min-width: 900px)');
@@ -128,16 +128,30 @@ function onData(d) {
   maybeOpenPending();
 }
 
-// Kitchen camera: zoom into a drawer, then show it from above.
+// Kitchen zoom buttons: keep the same spot in the middle of the view.
+const ZOOMS = [1, 1.6, 2.5];
+function zoomKitchen(step) {
+  const i = Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(state.kZoom || 1) + step));
+  const w = $('.scene-wrap');
+  if (!w || ZOOMS[i] === (state.kZoom || 1)) return;
+  const cx = (w.scrollLeft + w.clientWidth / 2) / w.scrollWidth;
+  const cy = (w.scrollTop + w.clientHeight / 2) / w.scrollHeight;
+  state.kZoom = ZOOMS[i];
+  render();
+  const w2 = $('.scene-wrap');
+  w2.scrollLeft = cx * w2.scrollWidth - w2.clientWidth / 2;
+  w2.scrollTop = cy * w2.scrollHeight - w2.clientHeight / 2;
+}
+
+// Kitchen camera: zoom into a drawer, cabinet or the fridge, then show what's inside.
 function openDrawer(el) {
   if (state.animating) return;
   const id = el.dataset.drawer;
-  const d = DRAWERS[id];
-  if (!d) return;
-  if (!d.ready) { toast(`The ${d.label.toLowerCase()} opens in the next step, once you like the style.`); return; }
+  if (!CONTAINERS[id]) return;
   const wrap = $('.scene-wrap');
   const cam = wrap && $('.cam', wrap);
   if (!cam) return;
+  wrap.classList.add('locked');     // no scrollbars popping up mid-zoom (they would shift the room)
   const t = cameraTo(wrap, el);
   state.animating = true;
   el.classList.add('pulling');
@@ -153,13 +167,8 @@ function openDrawer(el) {
   }, 620);
 }
 
-// The drawer overlay covers what's visible, even if the kitchen was scrolled sideways.
-function pinDrawerView() {
-  const wrap = $('.scene-wrap'), v = wrap && $('.drawer-view', wrap);
-  if (!v) return;
-  const { scrollLeft: x, scrollTop: y } = wrap;
-  v.style.inset = `${y}px ${-x}px ${-y}px ${x}px`;
-}
+// The inside view is a fixed panel now, so it needs no pinning to the scroll position.
+function pinDrawerView() {}
 
 function closeDrawer() {
   if (state.animating || !state.openDrawer) return;
@@ -172,7 +181,11 @@ function closeDrawer() {
   cam.style.transition = 'transform .55s cubic-bezier(.35,.7,.2,1)';
   cam.style.transform = 'none';
   state.cam = null;                 // a re-render meanwhile draws the kitchen unzoomed
-  setTimeout(() => { state.animating = false; cam.style.transition = ''; }, 580);
+  setTimeout(() => {
+    state.animating = false;
+    cam.style.transition = '';
+    $('.scene-wrap')?.classList.remove('locked');
+  }, 580);
 }
 
 // Items added to the starter list after it was first loaded (round 6: cutlery drawer).
@@ -261,17 +274,17 @@ function render() {
   const scrolls = sameView
     ? [...main.querySelectorAll('[data-scroll]')].map(el => [el.dataset.scroll, el.scrollTop, el.scrollLeft])
     : [];
-  if (view !== 'kitchen' && lastView === 'kitchen') state.kitchenX = $('[data-scroll="kitchen"]', main)?.scrollLeft || 0;
+  const oldScene = $('[data-scroll="kitchen"]', main);
+  if (view !== 'kitchen' && oldScene) state.kitchenX = oldScene.scrollLeft;
   const y = window.scrollY;
   main.innerHTML = viewHTML();
   for (const [key, top, left] of scrolls) {
     const el = main.querySelector(`[data-scroll="${CSS.escape(key)}"]`);
     if (el) { el.scrollTop = top; el.scrollLeft = left; }
   }
-  if (view === 'kitchen' && !sameView) {
-    const k = $('[data-scroll="kitchen"]', main);
-    if (k) k.scrollLeft = state.kitchenX || 0;
-  }
+  const k = view === 'kitchen' && !oldScene && $('[data-scroll="kitchen"]', main);
+  // The room just appeared: back to where you were, or (first time, phone) the stove and counters.
+  if (k) k.scrollLeft = state.kitchenX ?? (k.scrollWidth * (110 - VIEW.x) / VIEW.w - k.clientWidth / 2);
   if (view === 'kitchen' && state.openDrawer) pinDrawerView();
   state.drawerShown = view === 'kitchen' && !!state.openDrawer;   // only animate the drawer the first time
   if (view !== 'kitchen') { state.openDrawer = null; state.cam = null; }
@@ -302,7 +315,7 @@ function viewHTML() {
   if (state.denied) return deniedHTML();
   if (!state.ready) return '<p class="loading">Loading your kitchen…</p>';
   switch (state.route.view) {
-    case 'kitchen': return kitchenHTML(state.needs, { openDrawer: state.openDrawer, cam: state.cam, calm: lastView === 'kitchen' && state.drawerShown }) +
+    case 'kitchen': return kitchenHTML(state.needs, { openDrawer: state.openDrawer, cam: state.cam, zoom: state.kZoom || 1, calm: lastView === 'kitchen' && state.drawerShown }) +
       (state.route.id ? kitchenPopupHTML(state.route.id) : '');
     case 'setup': return setupHTML();
     case 'sort': return sortHTML();
@@ -791,10 +804,11 @@ function bindEvents() {
     e.target.reset();
   });
   main.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
-  // Kitchen: a mouse wheel scrolls the wall sideways.
+  // Kitchen: when the room only scrolls sideways, a mouse wheel scrolls it sideways.
   main.addEventListener('wheel', e => {
-    const k = e.target.closest('.scene-scroll');
-    if (!k || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const k = e.target.closest('.scene-wrap');
+    if (!k || k.classList.contains('zoomed') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (k.scrollWidth <= k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1) return;
     k.scrollLeft += e.deltaY;
     e.preventDefault();
   }, { passive: false });
@@ -953,8 +967,8 @@ function onClick(e) {
       closeDrawer();
       break;
 
-    case 'open-cabinet':
-      toast('Cabinets open in the next step, once you like the style.');
+    case 'kzoom':
+      zoomKitchen(Number(el.dataset.v));
       break;
 
     case 'sort-again':

@@ -280,7 +280,7 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
 
 /* ---------- kitchen scene (drawn to scale in SVG, 1 unit = 1 cm) */
 
-.kitchen-page { max-width: 1100px; margin: 0 auto; }
+.kitchen-page { max-width: 1500px; margin: 0 auto; }
 .kitchen-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin-bottom: .8rem; }
 .kitchen-legend > span { display: inline-flex; align-items: center; gap: .35rem; }
 .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; border: 1.5px solid #5b4636; }
@@ -290,11 +290,12 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
 .scene-wrap {
   position: relative; overflow: auto; border-radius: 18px; border: 1px solid var(--line); margin: 0 auto;
   box-shadow: var(--shadow); background: #f5e7d4; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  aspect-ratio: 312 / 282; max-height: calc(100dvh - var(--top) - 9rem);
+  aspect-ratio: var(--ar); max-height: calc(100dvh - var(--top) - 9rem);
 }
-.cam { transform-origin: 0 0; width: 100%; height: 100%; }
+/* The room keeps its proportions; zoom (--z) makes it bigger than the view, which then scrolls. */
+.cam { transform-origin: 0 0; height: calc(var(--z, 1) * 100%); width: auto; aspect-ratio: var(--ar); margin: 0 auto; }
 .kitchen-svg { display: block; width: 100%; height: 100%; }
-.scene-wrap.zoomed { overflow: hidden; }
+.scene-wrap.zoomed, .scene-wrap.locked { overflow: hidden; }
 .scene-wrap.zoomed .cam { filter: blur(1.5px) brightness(.92); }
 
 .kitchen-svg .it { cursor: pointer; }
@@ -311,15 +312,31 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
 /* On phones the kitchen is wider than the screen: scroll sideways */
 @media (max-width: 899px) {
   .scene-wrap { aspect-ratio: auto; height: min(62dvh, 520px); max-height: none; }
-  .cam { width: auto; height: 100%; aspect-ratio: 312 / 282; }
+  .cam { margin: 0; }
 }
+.kitchen-legend .grow { flex: 1; }
+.zoom-btns { display: inline-flex; gap: .3rem; }
+.zoom-btns .btn { width: 2.2rem; height: 2.2rem; padding: 0; display: grid; place-items: center; font-size: 1.1rem; }
+.zoom-btns .btn:disabled { opacity: .4; cursor: default; }
+.drawer-view p a { color: inherit; }
+.drawer-svg .back-row { filter: brightness(.93) saturate(.9); }
+.drawer-svg .decor { opacity: .5; filter: saturate(.55); pointer-events: none; }
 
-/* inside a drawer, seen from above */
+/* inside a drawer / cabinet / the fridge: a big panel over the zoomed-in kitchen */
 .drawer-view {
-  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: .5rem;
-  padding: .8rem; background: rgba(251, 245, 236, .55); animation: drawer-in .35s ease-out both; overflow: auto;
+  position: fixed; z-index: 30; left: 50%; top: calc(50% + var(--top) / 2); transform: translate(-50%, -50%);
+  width: min(980px, calc(100vw - 2rem)); height: min(calc(100dvh - var(--top) - 2rem), 760px);
+  display: flex; flex-direction: column; gap: .5rem; padding: 1rem;
+  background: rgba(251, 245, 236, .97); border-radius: 22px; box-shadow: 0 24px 60px rgba(60, 30, 10, .25);
+  animation: drawer-in .35s ease-out both; overflow: auto; overscroll-behavior: contain;
 }
 .drawer-view.calm { animation: none; }
+@media (max-width: 899px) {
+  .drawer-view { top: auto; bottom: calc(var(--bottom) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    height: calc(100dvh - var(--top) - var(--bottom) - 1rem); width: calc(100vw - 1rem); border-radius: 22px 22px 0 0;
+    animation-name: drawer-in-phone; }
+}
+@keyframes drawer-in-phone { from { opacity: 0; transform: translate(-50%, 6%); } to { opacity: 1; transform: translateX(-50%); } }
 
 /* an item's pop-up over the kitchen */
 .kpop-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(60, 40, 25, .28); animation: fade-in .2s ease-out both; }
@@ -358,7 +375,7 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
   .kpop-art svg { height: 130px; }
 }
 
-@keyframes drawer-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes drawer-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
 .drawer-bar { display: flex; align-items: center; gap: .8rem; }
 .drawer-svg { flex: 1; min-height: 0; width: 100%; filter: drop-shadow(0 10px 18px rgba(60, 30, 10, .25)); }
 .drawer-svg .it { cursor: pointer; }
