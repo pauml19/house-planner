@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Only these accounts can use the database.
+// Find each user ID in Firebase console → Authentication → Users (the "User UID" column).
+// After editing, paste this whole file into Firestore Database → Rules and click Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isMember() {
+      return request.auth != null && request.auth.uid in [
+        'UID_OF_PAU',
+        'UID_OF_PARTNER'
+      ];
+    }
+
+    // The monthly backup on the homelab server: read-only.
+    function isBackup() {
+      return request.auth != null && request.auth.uid == 'UID_OF_BACKUP_ACCOUNT';
+    }
+
+    match /{document=**} {
+      allow read: if isMember() || isBackup();
+      allow write: if isMember();
+    }
+  }
+}
