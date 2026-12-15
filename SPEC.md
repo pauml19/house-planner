@@ -43,10 +43,8 @@ Room → Category → Need → Options
   (rows on shelves with a back row, flat things stacked; spare space filled with muted pantry/fridge
   food as decoration). What doesn't fit is listed under the view. Zoom buttons (1×, 1.6×, 2.5×). Tapping an item opens a pop-up over the
   kitchen (`#/kitchen/<id>`; bottom sheet on phones) with its picture and the full editor: status,
-  priority, spot, note, products. Close with ✕, Esc or a tap outside; you stay where you were. Fits the PC screen; on phones it scrolls sideways.
-  Built so far: shelf, rail, crock, stove, knife strip, counters, utensils drawer. Next, after the
-  style is approved: other drawers, cabinets (doors open, front view), fridge, sink + window wall,
-  table + chairs + rug.
+  priority, spot, note, products. Close with ✕, Esc or a tap outside; you stay where you were.
+  Fits the PC screen; on phones it scrolls sideways (starting at the stove).
 - **Layout**: phone = one column with tabs; PC = list on the left, scene/details on the right.
 - **Settings**: Export to JSON button; categories editor.
 
