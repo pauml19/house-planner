@@ -37,8 +37,9 @@ Room → Category → Need → Options
   Have = full colour, Want = grey silhouette, Undecided/Skip not shown. If a product with a photo is
   picked (or marked as the one you got), the photo replaces the drawing, white background blended away.
   Each spot has a fixed number of slots; what doesn't fit goes into the nearest drawer/cabinet.
-  Drawers open with a camera zoom into a view from above. Tapping an item opens it; its back link
-  returns to the kitchen. Fits the PC screen; on phones it scrolls sideways.
+  Drawers open with a camera zoom into a view from above. Tapping an item opens a pop-up over the
+  kitchen (`#/kitchen/<id>`; bottom sheet on phones) with its picture and the full editor: status,
+  priority, spot, note, products. Close with ✕, Esc or a tap outside; you stay where you were. Fits the PC screen; on phones it scrolls sideways.
   Built so far: shelf, rail, crock, stove, knife strip, counters, utensils drawer. Next, after the
   style is approved: other drawers, cabinets (doors open, front view), fridge, sink + window wall,
   table + chairs + rug.

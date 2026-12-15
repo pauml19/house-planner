@@ -319,6 +319,45 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
   position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: .5rem;
   padding: .8rem; background: rgba(251, 245, 236, .55); animation: drawer-in .35s ease-out both; overflow: auto;
 }
+.drawer-view.calm { animation: none; }
+
+/* an item's pop-up over the kitchen */
+.kpop-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(60, 40, 25, .28); animation: fade-in .2s ease-out both; }
+.kpop {
+  position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(540px, calc(100vw - 2rem)); max-height: min(86dvh, 820px); overflow: auto; overscroll-behavior: contain;
+  background: var(--bg); border-radius: 22px; box-shadow: 0 24px 60px rgba(60, 30, 10, .3);
+  padding: 1rem 1.2rem 1.4rem; animation: pop-in .22s ease-out both;
+}
+.kpop.calm, .kpop-backdrop.calm { animation: none; }
+.kpop .detail { padding: 0; }
+.kpop-art {
+  display: grid; place-items: center; height: 210px; margin: -.2rem 0 .8rem; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 85%, #f3e2cb 0, #fbf3e7 70%);
+}
+.kpop-art img { width: 240px; height: 240px; object-fit: contain; mix-blend-mode: multiply; }
+.kpop-art svg { max-width: 80%; height: 170px; }
+.kpop-art.st-want img, .kpop-art.st-want svg { filter: grayscale(1); opacity: .45; }
+.kpop-emoji { font-size: 84px; line-height: 1; }
+.kpop-close {
+  position: sticky; top: 0; float: right; margin: 0 -.3rem -2.2rem 0; z-index: 1;
+  display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  background: var(--card, #fff); border: 1px solid var(--line); text-decoration: none; font-size: 1rem; color: inherit;
+}
+.kpop-close:hover { background: #f4e9dc; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.97); } }
+@keyframes sheet-in { from { transform: translateY(40%); opacity: 0; } }
+@media (max-width: 899px) {
+  .kpop {
+    left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: 88dvh;
+    border-radius: 22px 22px 0 0; padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); animation: sheet-in .25s ease-out both;
+  }
+  .kpop-art { height: 160px; }
+  .kpop-art img { width: 190px; height: 190px; }
+  .kpop-art svg { height: 130px; }
+}
+
 @keyframes drawer-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 .drawer-bar { display: flex; align-items: center; gap: .8rem; }
 .drawer-svg { flex: 1; min-height: 0; width: 100%; filter: drop-shadow(0 10px 18px rgba(60, 30, 10, .25)); }

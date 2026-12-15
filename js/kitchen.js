@@ -66,7 +66,7 @@ function itemSVG(n, x, y, { flip = false } = {}) {
     body = `<g ${want ? 'filter="url(#ghost)"' : ''}><rect width="${w}" height="${h}" rx="${Math.min(w, h) / 4}" fill="#fffaf2" stroke="${O}" stroke-width=".45"/>
       <text x="${w / 2}" y="${h / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${esc(n.icon || '📦')}</text></g>`;
   }
-  return `<a href="#/list/${encodeURIComponent(n.id)}" class="it" data-from-kitchen>
+  return `<a href="#/kitchen/${encodeURIComponent(n.id)}" class="it">
     <title>${esc(n.name)}${want ? ' (wanted)' : ''}</title>
     <g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})">${body}<rect class="hit" width="${w}" height="${h}" fill="transparent"/></g></a>`;
 }
@@ -265,14 +265,14 @@ export function kitchenHTML(needs, ui) {
     </div>
     <div class="scene-wrap ${ui.openDrawer ? 'zoomed' : ''}" data-scroll="kitchen">
       <div class="cam" ${ui.cam ? `style="transform:${ui.cam}"` : ''}>${scene}</div>
-      ${ui.openDrawer ? drawerViewHTML(ui.openDrawer, counts[ui.openDrawer].list) : ''}
+      ${ui.openDrawer ? drawerViewHTML(ui.openDrawer, counts[ui.openDrawer].list, ui.calm) : ''}
     </div>
   </div>`;
 }
 
 // ---------------------------------------------------------------- inside a drawer, from above
 
-function drawerViewHTML(id, list) {
+function drawerViewHTML(id, list, calm) {
   const d = DRAWERS[id];
   const inner = d.inner || { w: 54, l: 46 };
   const pad = 3.5;
@@ -290,13 +290,13 @@ function drawerViewHTML(id, list) {
       ? art.draw()
       : `<rect width="${w}" height="${l}" rx="2" fill="#fffaf2" stroke="${O}" stroke-width=".4"/><text x="${w / 2}" y="${l / 2}" font-size="${w * 0.7}" text-anchor="middle" dominant-baseline="central">${esc(n.icon || '📦')}</text>`;
     const turn = flip ? ` rotate(180 ${w / 2} ${l / 2})` : '';
-    tools += `<a href="#/list/${encodeURIComponent(n.id)}" class="it" data-from-kitchen><title>${esc(n.name)}</title>
+    tools += `<a href="#/kitchen/${encodeURIComponent(n.id)}" class="it"><title>${esc(n.name)}</title>
       <g transform="translate(${x.toFixed(2)} ${y})${turn}"><g ${want ? 'filter="url(#ghost2)"' : ''}>${body}</g><rect width="${w}" height="${l}" fill="transparent"/></g></a>`;
     x += (w > 6 ? w * 0.62 : w) + 1.2;
     flip = !flip;
   }
   const W = inner.w + pad * 2, L = inner.l + pad * 2;
-  return `<div class="drawer-view" role="dialog" aria-label="${esc(d.label)}">
+  return `<div class="drawer-view ${calm ? 'calm' : ''}" role="dialog" aria-label="${esc(d.label)}">
     <div class="drawer-bar">
       <button class="btn" data-action="close-drawer">← Back to the kitchen</button>
       <strong>${esc(d.label)}</strong>
@@ -310,6 +310,20 @@ function drawerViewHTML(id, list) {
     ${notFit.length ? `<p class="small muted center">No room left in this drawer: ${notFit.map(n => esc(n.name)).join(', ')}</p>` : ''}
     ${list.length ? '' : '<p class="muted center">Empty for now.</p>'}
   </div>`;
+}
+
+// Big picture of one item for its pop-up: its photo, else its drawing, else its emoji.
+export function previewHTML(n) {
+  const photo = photoFor(n);
+  if (photo) return `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`;
+  const front = FRONT[n.id] && FRONT[n.id].w ? FRONT[n.id] : null;
+  const top = TOP[n.id];
+  const art = front ? { w: front.w, h: front.h, draw: front.draw } : top ? { w: top.w, h: top.l, draw: top.draw } : null;
+  if (art) {
+    const p = Math.max(art.w, art.h) * 0.08;
+    return `<svg viewBox="${-p} ${-p} ${art.w + 2 * p} ${art.h + 2 * p}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${art.draw()}</svg>`;
+  }
+  return `<span class="kpop-emoji">${esc(n.icon || '📦')}</span>`;
 }
 
 // Camera: zoom so the drawer fills the view. Returns a CSS transform for .cam.

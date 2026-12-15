@@ -5,7 +5,7 @@ import { seedNeeds, SEED_V2 } from './seed.js';
 import {
   esc, newId, parsePrice, money, today, shortDate, hostname, extractUrl, fetchLinkInfo, makeBookmarklet,
 } from './util.js';
-import { kitchenHTML, cameraTo, DRAWERS } from './kitchen.js';
+import { kitchenHTML, cameraTo, DRAWERS, previewHTML } from './kitchen.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const wide = window.matchMedia('(min-width: 900px)');
@@ -273,8 +273,9 @@ function render() {
     if (k) k.scrollLeft = state.kitchenX || 0;
   }
   if (view === 'kitchen' && state.openDrawer) pinDrawerView();
+  state.drawerShown = view === 'kitchen' && !!state.openDrawer;   // only animate the drawer the first time
   if (view !== 'kitchen') { state.openDrawer = null; state.cam = null; }
-  if (sameView && id === lastId) window.scrollTo(0, y);
+  if (sameView && (id === lastId || view === 'kitchen')) window.scrollTo(0, y);
   else if (view === 'list' && !id && !wide.matches) window.scrollTo(0, state.listY);
   else window.scrollTo(0, 0);
   lastView = view;
@@ -301,7 +302,8 @@ function viewHTML() {
   if (state.denied) return deniedHTML();
   if (!state.ready) return '<p class="loading">Loading your kitchen…</p>';
   switch (state.route.view) {
-    case 'kitchen': return kitchenHTML(state.needs, { openDrawer: state.openDrawer, cam: state.cam });
+    case 'kitchen': return kitchenHTML(state.needs, { openDrawer: state.openDrawer, cam: state.cam, calm: lastView === 'kitchen' && state.drawerShown }) +
+      (state.route.id ? kitchenPopupHTML(state.route.id) : '');
     case 'setup': return setupHTML();
     case 'sort': return sortHTML();
     case 'budget': return budgetHTML();
@@ -410,12 +412,25 @@ function detailEmptyHTML() {
   </div>`;
 }
 
-function detailHTML(id) {
+// Kitchen: an item opens in a pop-up over the scene, with the same editor as the list.
+function kitchenPopupHTML(id) {
+  const n = needById(id);
+  const calm = lastView === 'kitchen' && lastId === id ? 'calm' : '';   // already open: don't animate again
+  return `<div class="kpop-backdrop ${calm}" data-action="close-pop"></div>
+    <section class="kpop ${calm}" role="dialog" aria-modal="true" aria-label="${esc(n ? n.name : 'Item')}" data-scroll="pop-${esc(id)}">
+      <a class="kpop-close" href="#/kitchen" aria-label="Close" title="Close (Esc)">✕</a>
+      ${n ? `<div class="kpop-art st-${esc(n.status)}">${previewHTML(n)}</div>` : ''}
+      <div id="detail">${detailHTML(id, true)}</div>
+    </section>`;
+}
+
+function detailHTML(id, popup = false) {
   const n = needById(id);
   if (!n) {
+    const back = popup ? '<a class="btn" href="#/kitchen">Back to the kitchen</a>' : '<a class="btn" href="#/list">Back to the list</a>';
     return state.focusName === id
       ? '<p class="loading">Creating…</p>'
-      : '<div class="detail-empty"><p>This item doesn\'t exist any more.</p><p><a class="btn" href="#/list">Back to the list</a></p></div>';
+      : `<div class="detail-empty"><p>This item doesn't exist any more.</p><p>${back}</p></div>`;
   }
   const seg = (field, list, cur) => `<div class="seg">${list.map(x =>
     `<button class="${cur === x.id ? 'on' : ''} ${field === 'status' ? 'st-' + x.id : 'p-' + x.id}" data-action="set-field" data-field="${field}" data-v="${x.id}">${x.icon ? x.icon + ' ' : ''}${x.label}</button>`).join('')}</div>`;
@@ -425,8 +440,11 @@ function detailHTML(id) {
   const options = n.options || [];
   return `<div class="detail">
     <div class="detail-top">
-      <a class="back ${state.backTo ? 'show' : ''}" href="${state.backTo || '#/list'}">← ${state.backTo ? 'Kitchen' : 'List'}</a>
-      <button class="link danger" data-action="delete-need">Delete item</button>
+      ${popup
+        ? `<a class="link" href="#/list/${encodeURIComponent(n.id)}">Open in the list</a>
+           <button class="link danger" data-action="delete-need">Delete item</button>`
+        : `<a class="back ${state.backTo ? 'show' : ''}" href="${state.backTo || '#/list'}">← ${state.backTo ? 'Kitchen' : 'List'}</a>
+           <button class="link danger" data-action="delete-need">Delete item</button>`}
     </div>
     <div class="title-row">
       <input class="icon-input" data-field="icon" value="${esc(n.icon || '📦')}" aria-label="Icon (an emoji)" title="Icon: type or paste an emoji">
@@ -736,7 +754,7 @@ function saveProduct(e) {
   store.saveNeed(needId, patch);
   dlg.close();
   if (isNew) state.focusName = null;
-  location.hash = '#/list/' + encodeURIComponent(needId);
+  location.hash = (state.route.view === 'kitchen' ? '#/kitchen/' : '#/list/') + encodeURIComponent(needId);
   toast('Saved');
 }
 
@@ -781,7 +799,10 @@ function bindEvents() {
     e.preventDefault();
   }, { passive: false });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && state.openDrawer && state.route.view === 'kitchen') closeDrawer();
+    if (e.key === 'Escape' && state.route.view === 'kitchen' && !$('#productDialog').open) {
+      if (state.route.id) location.hash = '#/kitchen';
+      else if (state.openDrawer) closeDrawer();
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.drawer-front, .cab-front')) {
       e.preventDefault();
       e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -852,7 +873,7 @@ function onClick(e) {
     case 'delete-need':
       if (n && confirm(`Delete "${n.name}" and its products?`)) {
         store.deleteNeed(n.id);
-        location.hash = '#/list';
+        location.hash = state.route.view === 'kitchen' ? '#/kitchen' : '#/list';
       }
       break;
 
@@ -918,6 +939,10 @@ function onClick(e) {
 
     case 'sort-priority':
       if (n) store.saveNeed(n.id, { priority: el.dataset.v });
+      break;
+
+    case 'close-pop':
+      location.hash = '#/kitchen';
       break;
 
     case 'open-drawer':
