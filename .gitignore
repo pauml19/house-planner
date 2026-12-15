@@ -1,3 +1,4 @@
 .claude/
 *.json.bak
 house-planner-*.json
+__pycache__/
