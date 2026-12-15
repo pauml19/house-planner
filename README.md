@@ -24,7 +24,16 @@ See [SPEC.md](SPEC.md) for what was agreed.
 py -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open http://localhost:8765. Until `js/firebase-config.js` is filled in it runs in demo mode (nothing saved).
+Open http://localhost:8765. Add `?demo` to the address (http://localhost:8765/?demo) to try it
+in demo mode: starter list in memory, nothing saved, no sign-in.
+
+## Monthly backup (homelab server)
+
+- Script: `backup/house_planner_backup.py` → copied to `~/house-planner-backup/` on `homelab`.
+- Cron (pau): 1st of each month, 04:17. Installed by `backup/install-cron.sh`. Log: `~/house-planner-backup/backup.log`.
+- Output: `~/backups/house-planner/house-planner-YYYY-MM-DD.json`, newest 24 kept.
+- Credentials: `~/.config/house-planner/backup.env` (chmod 600) with `HP_EMAIL` and `HP_PASSWORD`
+  of the read-only backup account.
 
 ## Firebase setup (once)
 

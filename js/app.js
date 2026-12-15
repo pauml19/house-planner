@@ -3,10 +3,11 @@ import { ROOM, STATUSES, PRIORITIES, LEVELS, SPOTS, label, cheapestPick, budget 
 import {
   esc, newId, parsePrice, money, today, shortDate, hostname, extractUrl, fetchLinkInfo, makeBookmarklet,
 } from './util.js';
+import { kitchenHTML } from './kitchen.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const wide = window.matchMedia('(min-width: 900px)');
-const VIEWS = ['list', 'setup', 'sort', 'budget', 'settings'];
+const VIEWS = ['list', 'kitchen', 'setup', 'sort', 'budget', 'settings'];
 
 const state = {
   user: null,
@@ -22,6 +23,8 @@ const state = {
   focusName: null,       // newly created item: focus its name field
   checkedSetup: false,
   listY: 0,
+  openSpot: null,        // kitchen: which drawer/cabinet/fridge is open
+  backTo: null,          // where an item's "back" link goes (the list or the kitchen)
 };
 let unsubscribe = null;
 let lastView = '';
@@ -65,7 +68,7 @@ function readRoute() {
   if (view === 'add') {   // from the bookmarklet
     const p = new URLSearchParams(query);
     state.pendingAdd = { url: p.get('url') || '', title: p.get('title') || '', image: p.get('image') || '', price: p.get('price') || '' };
-    history.replaceState(null, '', location.pathname + '#/list');
+    history.replaceState(null, '', location.pathname + location.search + '#/list');
     state.route = { view: 'list', id: null };
     return;
   }
@@ -73,9 +76,13 @@ function readRoute() {
 }
 
 function onRoute() {
-  const wasList = state.route.view === 'list' && !state.route.id;
+  const prev = state.route;
+  const wasList = prev.view === 'list' && !prev.id;
   if (wasList && !wide.matches) state.listY = window.scrollY;
   readRoute();
+  const { view, id } = state.route;
+  if (view === 'list' && id && prev.view === 'kitchen') state.backTo = '#/kitchen';
+  else if (view !== 'list' || !id) state.backTo = null;
   render();
   maybeOpenPending();
 }
@@ -186,12 +193,19 @@ function render() {
   // Don't yank the field someone is typing in: only refresh the list beside it.
   if (typing && sameView && id === lastId) { refreshListBody(); return; }
 
-  const scrolls = sameView ? [...main.querySelectorAll('[data-scroll]')].map(el => [el.dataset.scroll, el.scrollTop]) : [];
+  const scrolls = sameView
+    ? [...main.querySelectorAll('[data-scroll]')].map(el => [el.dataset.scroll, el.scrollTop, el.scrollLeft])
+    : [];
+  if (view !== 'kitchen' && lastView === 'kitchen') state.kitchenX = $('[data-scroll="kitchen"]', main)?.scrollLeft || 0;
   const y = window.scrollY;
   main.innerHTML = viewHTML();
-  for (const [key, top] of scrolls) {
+  for (const [key, top, left] of scrolls) {
     const el = main.querySelector(`[data-scroll="${CSS.escape(key)}"]`);
-    if (el) el.scrollTop = top;
+    if (el) { el.scrollTop = top; el.scrollLeft = left; }
+  }
+  if (view === 'kitchen' && !sameView) {
+    const k = $('[data-scroll="kitchen"]', main);
+    if (k) k.scrollLeft = state.kitchenX || 0;
   }
   if (sameView && id === lastId) window.scrollTo(0, y);
   else if (view === 'list' && !id && !wide.matches) window.scrollTo(0, state.listY);
@@ -220,6 +234,7 @@ function viewHTML() {
   if (state.denied) return deniedHTML();
   if (!state.ready) return '<p class="loading">Loading your kitchen…</p>';
   switch (state.route.view) {
+    case 'kitchen': return kitchenHTML(state.needs, state.openSpot);
     case 'setup': return setupHTML();
     case 'sort': return sortHTML();
     case 'budget': return budgetHTML();
@@ -342,7 +357,7 @@ function detailHTML(id) {
   const options = n.options || [];
   return `<div class="detail">
     <div class="detail-top">
-      <a class="back" href="#/list">← List</a>
+      <a class="back ${state.backTo ? 'show' : ''}" href="${state.backTo || '#/list'}">← ${state.backTo ? 'Kitchen' : 'List'}</a>
       <button class="link danger" data-action="delete-need">Delete item</button>
     </div>
     <div class="title-row">
@@ -526,6 +541,7 @@ function settingsHTML() {
     <section class="card">
       <h2>Data</h2>
       <p><button class="btn" data-action="export">Export to JSON</button> <a class="btn" href="#/setup">What do I already have?</a></p>
+      <p class="muted small">The homelab server also saves a copy on the 1st of every month.</p>
     </section>
   </div>`;
 }
@@ -689,6 +705,16 @@ function bindEvents() {
     e.target.reset();
   });
   main.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
+  // Kitchen: a mouse wheel scrolls the wall sideways.
+  main.addEventListener('wheel', e => {
+    const k = e.target.closest('.scene-scroll');
+    if (!k || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    k.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.openSpot && state.route.view === 'kitchen') { state.openSpot = null; render(); }
+  });
 
   const dlg = $('#productDialog');
   dlg.addEventListener('submit', e => { if (e.target.id === 'productForm') saveProduct(e); });
@@ -820,6 +846,16 @@ function onClick(e) {
 
     case 'sort-priority':
       if (n) store.saveNeed(n.id, { priority: el.dataset.v });
+      break;
+
+    case 'open-spot':
+      state.openSpot = state.openSpot === el.dataset.spot ? null : el.dataset.spot;
+      render();
+      break;
+
+    case 'close-spot':
+      state.openSpot = null;
+      render();
       break;
 
     case 'sort-again':

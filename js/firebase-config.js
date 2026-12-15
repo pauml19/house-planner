@@ -7,10 +7,10 @@
 // While apiKey still starts with "PASTE", the app runs in demo mode (nothing is saved).
 
 export const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyD9qS9RhA6HyeV09BWCAhzrcgIYvmGfrVY',
+  authDomain: 'house-planner-c96e4.firebaseapp.com',
+  projectId: 'house-planner-c96e4',
+  storageBucket: 'house-planner-c96e4.firebasestorage.app',
+  messagingSenderId: '372558865938',
+  appId: '1:372558865938:web:75707a241359367a641acb',
 };

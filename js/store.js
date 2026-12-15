@@ -6,7 +6,10 @@ import { SEED_CATEGORIES, seedNeeds } from './seed.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 
-export const isConfigured = Boolean(
+// Add ?demo to the address to try the app without touching the real data.
+const forceDemo = new URLSearchParams(location.search).has('demo');
+
+export const isConfigured = !forceDemo && Boolean(
   firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith('PASTE'));
 
 let fb = null;

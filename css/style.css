@@ -103,7 +103,7 @@ textarea { resize: vertical; }
 .bottombar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
   height: calc(var(--bottom) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--card); border-top: 1px solid var(--line);
 }
 .bottombar a { display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: var(--muted); font-size: .75rem; position: relative; }
@@ -278,6 +278,100 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
 .fetch-status:empty { display: none; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .3rem; }
 
+/* ---------- kitchen scene (one long wall, 1900 × 540) */
+
+.kitchen-page { max-width: 1900px; margin: 0 auto; }
+.kitchen-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin-bottom: .8rem; }
+.kitchen-legend > span { display: inline-flex; align-items: center; gap: .3rem; }
+.scene-scroll {
+  overflow-x: auto; overflow-y: hidden; border-radius: 18px; border: 1px solid var(--line);
+  box-shadow: var(--shadow); background: #f4e6d3; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.scene { position: relative; width: 1900px; height: 540px; }
+.scene > * { position: absolute; }
+
+.wall { inset: 0; background: linear-gradient(#f6ead9, #f1e0ca); }
+.backsplash {
+  left: 245px; width: 1630px; top: 220px; height: 112px;
+  background-color: #fbf4ea;
+  background-image: linear-gradient(#ead8c2 2px, transparent 2px), linear-gradient(90deg, #ead8c2 2px, transparent 2px);
+  background-size: 36px 24px;
+}
+.floor { left: 0; right: 0; top: 480px; bottom: 0; background: repeating-linear-gradient(90deg, #d8b086 0 118px, #c9a074 118px 121px); }
+.rug { left: 1240px; top: 494px; width: 380px; height: 30px; border-radius: 50%; background: #e3a27f; opacity: .65; }
+
+/* fridge */
+.fridge { left: 30px; top: 70px; width: 200px; height: 410px; background: #f8f3ec; border: 3px solid #e1d4c3; border-radius: 22px 22px 8px 8px; }
+.fridge .fsplit { position: absolute; left: 0; right: 0; top: 36%; height: 3px; background: #e1d4c3; }
+.fridge .fh1, .fridge .fh2 { position: absolute; right: 16px; width: 7px; border-radius: 4px; background: #cbbba8; }
+.fridge .fh1 { top: 20%; height: 50px; }
+.fridge .fh2 { top: 44%; height: 70px; }
+
+/* run A */
+.window { left: 290px; top: 46px; width: 220px; height: 150px; border: 9px solid #fffaf3; border-radius: 10px; background: linear-gradient(#bfe0ef, #e9f5f8); box-shadow: 0 10px 0 -2px #e8d6bf; }
+.window i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(50% - 3px), #fffaf3 calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)); }
+.window .plant { position: absolute; bottom: -16px; right: 8px; font-size: 34px; }
+.clock { left: 640px; top: 48px; font-size: 40px; }
+.strip-bar { left: 560px; top: 150px; width: 300px; height: 10px; border-radius: 5px; background: #6b5a50; }
+.crock-pot { left: 288px; top: 286px; width: 74px; height: 44px; border-radius: 6px 6px 16px 16px; background: var(--accent); }
+.counter-top { top: 330px; height: 20px; border-radius: 4px; background: #c99a6b; box-shadow: 0 3px 0 #b3855a; }
+.ct-a { left: 245px; width: 630px; }
+.ct-c { left: 1185px; width: 690px; }
+
+.door { border: 2px solid #89a283; background: #a2b99c; border-radius: 6px; cursor: pointer; padding: 0; font: inherit; color: var(--ink); }
+.door:hover { filter: brightness(1.05); }
+.door .handle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px; height: 7px; border-radius: 4px; background: #6d8467; }
+.door .h-left, .door .h-right { width: 7px; height: 34px; top: 24px; transform: none; }
+.door .h-left { left: calc(50% - 14px); }
+.door .h-right { left: calc(50% + 7px); }
+.door-drawer { left: 250px; top: 354px; width: 620px; height: 40px; }
+.door-cab-a { left: 250px; top: 398px; width: 620px; height: 82px; }
+.door-cab-c { left: 1190px; top: 354px; width: 680px; height: 126px; }
+.door-fridge { position: absolute; inset: 0; background: transparent; border: 0; border-radius: inherit; }
+.door-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(255, 253, 249, .92); border-radius: 999px; padding: 0 .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.door-fridge .door-count { top: 18%; right: 34px; }
+
+/* stove */
+.hood { left: 930px; top: 70px; width: 220px; height: 64px; background: #e6dbcd; clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
+.hood::before { content: ""; }
+.cooktop { left: 890px; top: 324px; width: 280px; height: 12px; border-radius: 4px; background: #4a403a; }
+.cooktop i { display: none; }
+.oven { left: 890px; top: 336px; width: 280px; height: 144px; background: #ede5db; border: 3px solid #d9cbbb; border-radius: 6px; }
+.oven-window { position: absolute; left: 30px; top: 42px; width: 214px; height: 72px; border-radius: 8px; background: #3e3531; opacity: .85; }
+.oven-handle { position: absolute; left: 40px; top: 16px; width: 194px; height: 8px; border-radius: 4px; background: #b9a998; }
+
+/* run C */
+.shelf-plank { left: 1220px; top: 176px; width: 620px; height: 12px; border-radius: 3px; background: #b8875a; box-shadow: 0 3px 0 #9e7149; }
+
+/* zones where items sit */
+.zone { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 2px 4px; }
+.z-knife-strip { left: 560px; top: 158px; width: 300px; height: 70px; flex-wrap: wrap; }
+.z-crock { left: 262px; top: 160px; width: 126px; height: 128px; gap: 0; }
+.z-crock .tok { width: 34px; height: 34px; font-size: 24px; }
+.z-stovetop { left: 892px; top: 246px; width: 276px; height: 78px; justify-content: space-evenly; }
+.z-wall-shelf { left: 1220px; top: 92px; width: 620px; height: 84px; }
+.z-counter { left: 1195px; top: 214px; width: 670px; height: 116px; }
+
+.tok { display: inline-grid; place-items: center; width: 44px; height: 44px; font-size: 32px; line-height: 1; text-decoration: none; transition: transform .15s; }
+.tok:hover { transform: translateY(-3px) scale(1.12); }
+.tok.st-have span { filter: drop-shadow(0 2px 1px rgba(60, 30, 10, .18)); }
+.tok.st-want span { filter: grayscale(1) brightness(0); opacity: .2; }
+.tok.mini { width: 24px; height: 24px; font-size: 18px; }
+.tok.mini:hover { transform: none; }
+
+.spot-panel {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
+  bottom: calc(var(--bottom) + 1rem + env(safe-area-inset-bottom));
+  width: min(560px, calc(100vw - 1.5rem)); max-height: 55vh; overflow: auto;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: .9rem 1rem 1rem;
+  box-shadow: 0 16px 50px rgba(60, 30, 10, .25);
+}
+.spot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
+.spot-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+.spot-item { display: flex; align-items: center; gap: .3rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); text-decoration: none; font-size: .85rem; line-height: 1.2; }
+.spot-item .tok { width: 32px; height: 32px; font-size: 22px; flex: none; }
+.spot-item.st-want { color: var(--muted); }
+
 /* ---------- toast */
 
 .toast {
@@ -298,6 +392,8 @@ dialog::backdrop { background: rgba(58, 46, 40, .45); }
   .pane { position: sticky; top: calc(var(--top) + 1rem); max-height: calc(100dvh - var(--top) - 2rem); overflow-y: auto; padding: 2px 6px 1rem 2px; }
   .detail-pane { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem; box-shadow: var(--shadow); }
   .detail .back { visibility: hidden; }
+  .detail .back.show { visibility: visible; }
+  .spot-panel { bottom: 1.5rem; }
   .fab { bottom: 1.5rem; right: 1.5rem; }
   .setup-bar { bottom: 1rem; }
   .toast { bottom: 1.5rem; }

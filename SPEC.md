@@ -29,8 +29,9 @@ Room → Category → Need → Options
 - **List**: filter by category, status, priority.
 - **Budget**: Pick totals for Want items by Must / Nice / Capricho; Premium totalled
   separately as "someday"; "spent so far" from prices paid.
-- **Kitchen scene** (phase 2): one long wall that scrolls sideways, flat shapes drawn in code.
-  Have = full colour, Want = grey silhouette, Undecided/Skip not shown. Drawers open on tap.
+- **Kitchen scene** (built 2026-12-15): one long wall that scrolls sideways, flat shapes drawn in CSS.
+  Have = full colour, Want = grey silhouette, Undecided/Skip not shown. Drawer, cabinets and fridge
+  open on tap. Tapping an item opens it; its back link returns to the kitchen.
 - **Layout**: phone = one column with tabs; PC = list on the left, scene/details on the right.
 - **Settings**: Export to JSON button; categories editor.
 

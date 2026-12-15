@@ -8,14 +8,14 @@ service cloud.firestore {
 
     function isMember() {
       return request.auth != null && request.auth.uid in [
-        'UID_OF_PAU',
-        'UID_OF_PARTNER'
+        'WxDi7u3yakSoaUly3u5ih3KHI3T2',  // Pau
+        'QQTYwA7jSqY7u6nWAEM0ydYPcn22'   // partner
       ];
     }
 
     // The monthly backup on the homelab server: read-only.
     function isBackup() {
-      return request.auth != null && request.auth.uid == 'UID_OF_BACKUP_ACCOUNT';
+      return request.auth != null && request.auth.uid == 'ZrzWFRAWF6hMA7k8HcFOOxJii4F3';
     }
 
     match /{document=**} {
